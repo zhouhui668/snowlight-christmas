@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#240c23">
+<meta name="description" content="打开一份圣诞礼物，用指尖唤醒雪夜里的一整座小镇。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="雪夜点灯 · 一份圣诞礼物">
+<meta property="og:description" content="打开礼盒，用指尖给雪夜小镇点灯。">
+<meta property="og:image" content="https://zhouhui668.github.io/snowlight-christmas/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>雪夜点灯 · 一份圣诞礼物</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%234b1735'/%3E%3Cpath d='M32 6Q35 28 57 32Q35 35 32 57Q28 35 6 32Q28 28 32 6' fill='%23ffdc97'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Snowlight;src:url('@@TITLE@@') format('woff2');font-style:normal;font-weight:800;font-display:swap}
+:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;--ivory:#fff0d4;--gold:#ffda93;--serif:Snowlight,"Songti SC",STSong,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#100d24;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{border:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #fff0b0;outline-offset:5px}
+img{display:block;-webkit-user-drag:none}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#stage{--w:100vw;--h:100vh;--top:env(safe-area-inset-top,0px);--right:env(safe-area-inset-right,0px);--bottom:env(safe-area-inset-bottom,0px);--left:env(safe-area-inset-left,0px);width:var(--w);height:var(--h);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden;isolation:isolate;touch-action:none;background:#171d3a}
+@media (orientation:portrait){#stage{--w:100vh;--h:100vw;--top:env(safe-area-inset-right,0px);--right:env(safe-area-inset-bottom,0px);--bottom:env(safe-area-inset-left,0px);--left:env(safe-area-inset-top,0px);transform:translate(-50%,-50%) rotate(90deg)}}
+@supports(width:100dvw){#stage{--w:100dvw;--h:100dvh}@media (orientation:portrait){#stage{--w:100dvh;--h:100dvw}}}
+#village{position:absolute;inset:0;overflow:hidden;background:#151c3d}
+#stage[data-act="cover"] #village{visibility:hidden}
+#world{position:absolute;pointer-events:none;transform-origin:51% 49%}
+#world>*{position:absolute;inset:0;width:100%;height:100%}
+.sky-wash{background:radial-gradient(ellipse at 38% 27%,#9a426657,transparent 42%),radial-gradient(ellipse at 70% 13%,#315d8780,transparent 44%),linear-gradient(180deg,#121431 2%,#273760 18%,#705176 37%,#68759d 66%,#324776 100%)}
+#sky{overflow:visible}
+#aurora{transform-origin:65% 24%;animation:aurora 15s ease-in-out infinite alternate}
+#stage[data-act="cover"] #aurora{animation-play-state:paused}
+@keyframes aurora{0%{transform:translateY(4px) scaleY(.86);opacity:.69}100%{transform:translateY(-13px) scaleY(1.14);opacity:1}}
+#stage[data-act="revealing"] #aurora-field{animation:aurora-bright 3.9s ease-out both}
+@keyframes aurora-bright{0%{opacity:.89}21%{opacity:1;filter:brightness(1.83) saturate(1.23)}67%{opacity:1;filter:brightness(1.29)}100%{opacity:1;filter:none}}
+#warm-photo{width:100%;height:100%}
+#village:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 52% 47%,transparent 42%,#130b2e38 100%)}
+#frost,#fx{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+#frost{z-index:2;will-change:opacity}
+#stage[data-act="revealing"] #frost{animation:thaw .74s cubic-bezier(.16,.88,.29,1) both}
+#stage[data-act="lit"] #frost{visibility:hidden}
+@keyframes thaw{0%{opacity:1}28%{opacity:.83}100%{opacity:0}}
+#surface{position:absolute;inset:0;z-index:3;touch-action:none;cursor:crosshair;-webkit-touch-callout:none;outline-offset:-6px;background:transparent}
+#surface[aria-hidden="true"]{pointer-events:none}
+#prompt{position:absolute;z-index:4;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;padding:12px 19px 12px 15px;border:1px solid #d5e7ff83;border-radius:100px;white-space:nowrap;color:#f5f1ff;background:#17283fc9;box-shadow:0 12px 34px #0e162a63;pointer-events:none;opacity:0;font-size:clamp(12px,calc(var(--h)*.037),21px);letter-spacing:.13em;transition:opacity .32s ease,transform .52s cubic-bezier(.18,.92,.3,1)}
+#prompt svg{width:1.55em;height:1.55em;overflow:visible;flex:none}
+#prompt svg path:last-child{animation:hint-swipe 2.4s ease-in-out infinite}
+#stage[data-act="scratch"] #prompt:not(.used){opacity:1;transform:translate(-50%,-50%) scale(1)}
+#prompt.used{transform:translate(-50%,-65%) scale(.92)}
+@keyframes hint-swipe{0%,20%{transform:translateX(-1px);opacity:.6}65%,100%{transform:translateX(2px);opacity:1}}
+#trail{position:absolute;z-index:4;width:clamp(46px,calc(var(--h)*.117),75px);height:clamp(44px,calc(var(--h)*.1),62px);padding:4px;transform:translate(-50%,-50%) rotate(-12deg);background:transparent;opacity:0;pointer-events:none;transition:opacity 1.4s}
+#stage[data-act="lit"] #trail{opacity:.85;pointer-events:auto}
+#trail svg{width:100%;height:100%;color:#60688e;filter:drop-shadow(0 1px 0 #f4e3fa)}
+#trail:focus-visible{opacity:1}
+#blessing{position:absolute;z-index:5;pointer-events:none;top:max(calc(var(--top) + 10px),7%);left:50%;transform:translateX(-50%);text-align:center;min-width:40%;white-space:nowrap;color:#fff4d7;visibility:hidden;text-shadow:0 0 20px #9b4960,0 3px 12px #080320}
+#blessing strong{display:block;font:800 clamp(24px,calc(var(--h)*.069),53px)/1.2 var(--serif);letter-spacing:.23em;text-indent:.23em}
+#blessing small{display:block;margin-top:.54em;font-size:clamp(10px,calc(var(--h)*.021),16px);letter-spacing:.2em;color:#ffecd5}
+#blessing.play{visibility:visible;animation:blessing 6.7s ease both}
+@keyframes blessing{0%,7%{opacity:0;transform:translate(-50%,7px) scale(.97)}23%,71%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;visibility:hidden;transform:translate(-50%,-4px)}}
+#fx{z-index:20;overflow:hidden}
+#cover{z-index:10;position:absolute;inset:0;isolation:isolate;overflow:hidden;color:var(--ivory);background:radial-gradient(ellipse at 74% 58%,#96354c 0%,#66213f 25%,#3f1736 55%,#220d27 77%,#180b21 100%)}
+.cover-glow{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 75% 47%,#db6d6959 0%,transparent 54%),linear-gradient(120deg,#230e26 0%,transparent 68%),radial-gradient(ellipse at 90% 80%,#30284a,transparent 39%)}
+.grain{position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='127' height='127'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.93' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.85' d='M0 0h127v127H0z'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+.frame{position:absolute;inset:max(9px,calc(var(--top) + 4px)) max(12px,calc(var(--right) + 6px)) max(9px,calc(var(--bottom) + 4px)) max(12px,calc(var(--left) + 6px));border:1px solid #edbd7864;border-radius:8px;pointer-events:none;opacity:.82}
+.frame:after{position:absolute;inset:4px;content:"";border:1px solid #e8bb7e26;border-radius:5px}
+.corner{position:absolute;width:clamp(32px,calc(var(--h)*.113),88px);height:clamp(32px,calc(var(--h)*.113),88px);color:#e6b778;left:-1px;top:-1px;transform-origin:center}
+.corner.tr{left:auto;right:-1px;transform:scaleX(-1)}
+.corner.bl{top:auto;bottom:-1px;transform:scaleY(-1)}
+.corner.br{top:auto;bottom:-1px;left:auto;right:-1px;transform:scale(-1)}
+.publisher{position:absolute;top:max(5.2%,calc(var(--top) + 19px));left:max(7.7%,calc(var(--left) + 24px));display:flex;gap:.65em;align-items:center;color:#ffdcaa;font-size:clamp(8px,calc(var(--h)*.022),13px);letter-spacing:.28em;white-space:nowrap}
+.publisher svg{width:1.35em;height:1.35em;color:#ffca81}
+.issue{position:absolute;bottom:max(5%,calc(var(--bottom) + 16px));left:max(7.7%,calc(var(--left) + 24px));display:flex;gap:.62em;align-items:center;color:#e8bc9e;font:italic clamp(9px,calc(var(--h)*.023),15px)/1.4 Georgia,serif;letter-spacing:.105em;white-space:nowrap}
+.issue span{width:1.5em;height:1px;background:#d9a3778f}
+.hero-copy{position:absolute;z-index:3;top:50%;left:max(7.7%,calc(var(--left) + 23px));transform:translateY(-49%);white-space:nowrap}
+.kicker{margin:0 0 .76em;color:#ffcb8b;font:600 clamp(9px,calc(var(--h)*.025),16px)/1.15 Georgia,serif;letter-spacing:.31em;text-transform:uppercase}
+.hero-copy h1{margin:0 0 .24em;font:800 clamp(39px,min(calc(var(--h)*.174),calc(var(--w)*.104)),148px)/1.10 var(--serif);letter-spacing:.016em;color:#ffe7b0;filter:drop-shadow(0 4px 11px #30101ed0)}
+@supports (-webkit-background-clip:text){.hero-copy h1{background:linear-gradient(176deg,#fffcdf 13%,#ffe8b6 45%,#eac48b 80%,#fad299 98%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
+.subtitle{margin:0;color:#ffdeca;font-size:clamp(11px,calc(var(--h)*.0315),22px);font-weight:400;line-height:1.5;letter-spacing:.14em}
+#open{display:inline-flex;align-items:center;gap:.67em;padding:.71em 1.26em .74em 1em;margin-top:clamp(13px,calc(var(--h)*.045),32px);border:1px solid #ffedba;border-radius:7px;color:#421127;background:linear-gradient(168deg,#fff1ce,#ffd49a);box-shadow:0 5px 24px #0e071c64,0 1px 0 #fff8df inset;font-size:clamp(12px,calc(var(--h)*.032),22px);font-weight:750;letter-spacing:.14em;transition:transform .24s ease,box-shadow .3s ease}
+#open svg{width:1.3em;height:1.3em;flex:none}
+@media (hover:hover){#open:hover{transform:translateY(-3px);box-shadow:0 7px 34px #f7a35350,0 1px 0 #fff8df inset}}
+#open:active{transform:translateY(1px) scale(.98)}
+#sound{position:absolute;z-index:5;right:max(4.4%,calc(var(--right) + 16px));bottom:max(4%,calc(var(--bottom) + 9px));border:1px solid #fee1ad5e;border-radius:30px;display:flex;align-items:center;gap:.48em;padding:.59em .87em .59em .73em;background:#28142996;color:#ffe1b3;font-size:clamp(10px,calc(var(--h)*.024),15px);letter-spacing:.08em}
+#sound svg{width:1.32em;height:1.32em;flex:none}
+#sound[aria-pressed="false"] .note-waves,#sound[aria-pressed="true"] .muted-line{display:none}
+#gift-scene{position:absolute;z-index:2;width:min(62%,calc(var(--h)*1.13));height:auto;aspect-ratio:1;left:72.4%;top:49%;transform:translate(-50%,-50%);pointer-events:none}
+#gift-shadow{position:absolute;left:15%;right:5%;top:82%;height:10%;border-radius:50%;transform:rotate(-5deg);background:radial-gradient(ellipse,#230d27ad,transparent 68%);filter:blur(5px);animation:shadow 5.2s ease-in-out infinite}
+#gift-mover{position:absolute;inset:0;transform-origin:51% 78%;animation:float 5.2s ease-in-out infinite}
+#gift-mover>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gift-lid{z-index:2;transform-origin:49% 53%}
+#gift-magic{position:absolute;z-index:1;inset:30% 14% 34%;border-radius:50%;background:radial-gradient(ellipse,#fff2c7,#ffaa617a 35%,transparent 68%);mix-blend-mode:screen;opacity:0;filter:blur(8px)}
+#gift-hit{position:absolute;inset:15% 13% 14% 13%;background:transparent;border-radius:35%;pointer-events:auto}
+.gift-orbit{position:absolute;inset:-1% -2% 2%;width:104%;height:99%;color:#ffcb825b;overflow:visible;isolation:isolate}
+.gift-orbit .orbit-glint{animation:twinkle 4.1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.gift-orbit .orbit-glint:nth-of-type(2n){animation-delay:-2.2s}
+@keyframes float{0%,100%{transform:translateY(1.8%) rotate(-2.2deg)}50%{transform:translateY(-2.7%) rotate(.8deg)}}
+@keyframes shadow{0%,100%{opacity:.76;transform:rotate(-5deg) scale(1.08)}50%{opacity:.48;transform:rotate(-5deg) scale(.92)}}
+@keyframes twinkle{0%,100%{opacity:.53;transform:scale(.88)}48%{opacity:1;transform:scale(1.12)}}
+#stage[data-act="opening"] #cover{pointer-events:none;animation:curtain 1.40s cubic-bezier(.4,.02,.26,1) both}
+#stage[data-act="opening"] #gift-mover{animation:gift-open 1.22s cubic-bezier(.18,.82,.22,1) both}
+#stage[data-act="opening"] #gift-lid{animation:lid-open 1.25s cubic-bezier(.19,.62,.27,1) both}
+#stage[data-act="opening"] #gift-magic{animation:glow-open 1.18s ease-out both}
+#stage[data-act="opening"] .hero-copy{animation:words-leave .61s ease-in both}
+#stage[data-act="opening"] #village{animation:arrive 1.38s cubic-bezier(.18,.75,.22,1) both}
+@keyframes curtain{0%,43%{opacity:1}69%{opacity:.71}100%{opacity:0}}
+@keyframes gift-open{0%{transform:translateY(-1%) rotate(-1.5deg)}14%{transform:translateY(4%) scaleX(1.035) scaleY(.93) rotate(-2deg)}44%{transform:translateY(-5%) rotate(3deg)}72%{transform:translateY(3%) rotate(-1deg)}100%{transform:translateY(1%) scale(.91)}}
+@keyframes lid-open{0%,14%{transform:none}38%{transform:translate(-5%,-25%) rotate(-21deg)}66%{transform:translate(24%,-50%) rotate(15deg)}100%{transform:translate(64%,-61%) rotate(33deg);opacity:0}}
+@keyframes glow-open{0%,15%{opacity:0;transform:scale(.15)}42%{opacity:.96;transform:scale(1)}78%{opacity:1;transform:scale(2.4)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes words-leave{0%,25%{opacity:1}100%{opacity:0;transform:translate(-2%,-55%)}}
+@keyframes arrive{0%,42%{transform:scale(1.10);opacity:.52}100%{transform:scale(1);opacity:1}}
+#letter{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:calc(12px + var(--top)) calc(12px + var(--right)) calc(12px + var(--bottom)) calc(12px + var(--left));background:#0b0b267a;animation:veil-in .42s both}
+@supports ((backdrop-filter:blur(4px)) or (-webkit-backdrop-filter:blur(4px))){#letter{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}}
+.letter-paper{width:min(81%,calc(var(--h)*1.61),840px);height:min(75%,calc(var(--h)*.74),520px);border-radius:16px;position:relative;display:flex;align-items:center;isolation:isolate;color:#492036;background:radial-gradient(ellipse at 85% 72%,#f0c89796,transparent 56%),linear-gradient(136deg,#fff7df,#f9e3be);box-shadow:0 20px 70px #08061d77,0 0 0 1px #fff3d4;animation:letter-in .62s cubic-bezier(.16,.87,.25,1.05) both}
+.letter-paper:before{content:"";position:absolute;z-index:-1;inset:6px;border:1px solid #bc805b8c;border-radius:11px}
+.letter-paper .grain{opacity:.24;border-radius:16px}
+.letter-copy{z-index:2;position:relative;padding-left:7%;width:66%}
+.letter-copy .stamp{color:#93424c;margin:0 0 .7em;font-size:clamp(8px,calc(var(--h)*.024),14px);font-weight:700;letter-spacing:.18em}
+.letter-copy h2{color:#4b1732;margin:0 0 .36em;font:800 clamp(20px,min(calc(var(--h)*.066),calc(var(--w)*.048)),47px)/1.2 var(--serif);letter-spacing:.02em}
+.letter-copy p{margin:0;font-size:clamp(11px,calc(var(--h)*.0325),22px);line-height:1.65;letter-spacing:.04em}
+.letter-copy .sign{margin:.41em 0 0;color:#7a344d;font:italic clamp(11px,calc(var(--h)*.031),19px)/1.5 Georgia,"Songti SC",serif}
+#close-letter{background:#62203a;color:#fff0d9;border-radius:6px;font-size:clamp(10px,calc(var(--h)*.027),17px);padding:.56em .87em;margin-top:.76em;letter-spacing:.09em}
+#bunny{position:absolute;height:115%;max-width:57%;object-fit:contain;right:-1.9%;bottom:-8%;z-index:1;pointer-events:none;transform-origin:50% 93%;filter:drop-shadow(0 5px 11px #783c4f4f);animation:bunny-hop .84s .13s cubic-bezier(.16,.84,.29,1.20) both}
+@keyframes veil-in{from{opacity:0}to{opacity:1}}
+@keyframes letter-in{from{opacity:0;transform:translateY(10%) scale(.92) rotate(-3deg)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bunny-hop{0%{opacity:0;transform:translateY(41%) rotate(10deg) scale(.79,.66)}55%{opacity:1;transform:translateY(-5%) rotate(-8deg) scale(.99,1.05)}77%{transform:translateY(2%) rotate(2deg) scale(1,.97)}100%{opacity:1;transform:none}}
+#debug{position:absolute;z-index:35;top:5px;left:5px;margin:0;padding:5px 8px;pointer-events:none;color:#eef6ff;background:#10172ce6;font:11px/1.44 ui-monospace,monospace;text-align:left;white-space:pre-wrap}
+.noscript{position:absolute;z-index:50;left:50%;bottom:4%;transform:translateX(-50%);padding:10px 15px;background:#38132e;color:#ffe5bd;text-align:center;border-radius:8px}
+@media (max-aspect-ratio:10/9) and (orientation:landscape){.hero-copy h1{font-size:clamp(30px,calc(var(--w)*.095),82px)}.hero-copy{left:6.5%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}#blessing.play{animation:none!important;visibility:visible}.gift-orbit .orbit-glint{opacity:.8}}
+</style>
+</head>
+<body>
+<main id="stage" data-act="cover" aria-label="雪夜点灯圣诞贺卡">
+  <section id="village" aria-label="雪夜小镇" aria-hidden="true">
+    <div id="world" aria-hidden="true">
+      <div class="sky-wash"></div>
+      <svg id="sky" viewBox="0 0 1728 900" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="moon-glow"><stop stop-color="#ffdea9" stop-opacity=".32"/><stop offset=".40" stop-color="#fcadc4" stop-opacity=".15"/><stop offset="1" stop-color="#ef9fca" stop-opacity="0"/></radialGradient>
+          <linearGradient id="moon-light" x2=".44" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fff5d5"/><stop offset="1" stop-color="#f9cba8"/></linearGradient>
+          <linearGradient id="north" x2="1" y2=".17" gradientUnits="objectBoundingBox"><stop stop-color="#c178d4" stop-opacity="0"/><stop offset=".30" stop-color="#c881e7" stop-opacity=".33"/><stop offset=".56" stop-color="#58e7cf" stop-opacity=".41"/><stop offset=".83" stop-color="#abffd8" stop-opacity=".58"/><stop offset="1" stop-color="#aacabf" stop-opacity="0"/></linearGradient>
+          <linearGradient id="curtain-turquoise" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#73a0df" stop-opacity="0"/><stop offset=".49" stop-color="#85d4ee" stop-opacity=".09"/><stop offset=".91" stop-color="#80ffda" stop-opacity=".34"/><stop offset="1" stop-color="#acfff2" stop-opacity=".13"/></linearGradient>
+          <linearGradient id="curtain-lilac" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c68ccd" stop-opacity="0"/><stop offset=".56" stop-color="#dfa0ec" stop-opacity=".08"/><stop offset="1" stop-color="#e0b8ff" stop-opacity=".30"/></linearGradient>
+          <filter id="northern-blur" x="-8%" width="116%" y="-50%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+        </defs>
+        <g id="aurora-field"><g id="aurora">
+          <path d="M346 132C498 56 633 116 792 135c238 26 333-153 496-159 122-4 291 66 440-13v45c-240 116-322 21-462 61-201 57-258 167-489 134-151-22-262-102-431-71Z" fill="url(#curtain-turquoise)" opacity=".79" filter="url(#northern-blur)"/>
+          <path d="M295 209C475 107 562 80 747 120c77 16 175 56 257 8-66 115-184 118-297 79-160-55-245-50-412 2Z" fill="url(#curtain-lilac)" opacity=".67" filter="url(#northern-blur)"/>
+          <path d="M300 190C525 81 646 207 832 167c197-43 246-161 438-147 111 8 188 38 458-8-219 113-329 22-462 53-189 42-223 142-431 140C664 203 554 122 300 190Z" fill="url(#north)" filter="url(#northern-blur)"/>
+          <path d="M409 184C613 108 686 205 842 176c208-38 264-147 434-135 179 13 209 23 441-26-235 86-318 40-440 43-184 5-233 132-431 132-170 0-258-61-437-6Z" fill="url(#north)" opacity=".55"/>
+          <path d="M574 175C738 227 871 216 1020 147c140-65 208-100 338-76 136 26 213 41 365-14" fill="none" stroke="url(#north)" stroke-width="1.9" opacity=".56"/>
+        </g></g>
+        <g id="sky-stars"></g>
+        <circle cx="365" cy="124" r="138" fill="url(#moon-glow)"/>
+        <circle cx="365" cy="124" r="36" fill="url(#moon-light)"/>
+        <circle cx="355" cy="132" r="12" fill="#d5a5a3" opacity=".21"/>
+        <circle cx="378" cy="107" r="9" fill="#cc9b9f" opacity=".12"/>
+        <circle cx="381" cy="140" r="5" fill="#c7919a" opacity=".14"/>
+      </svg>
+      <img id="warm-photo" alt="" decoding="async" src="@@VILLAGE@@">
+    </div>
+    <canvas id="frost" aria-hidden="true"></canvas>
+    <div id="surface" role="button" tabindex="-1" aria-hidden="true" aria-label="滑动手指擦亮雪夜，或按 Enter 直接观看"></div>
+    <div id="prompt" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 17c3.4-4.8 7.6-6 15.5-6.3" stroke="#a0d8ec" stroke-width="1.25" stroke-linecap="round" stroke-dasharray="1.5 2.5"/><path d="M17 3.5c.55 3.3 1.6 4.3 4.5 4.9-2.9.58-3.95 1.6-4.5 4.7-.58-3.1-1.6-4.12-4.5-4.7 2.9-.6 3.92-1.6 4.5-4.9ZM7 9.5c.4 2.1 1 2.7 2.9 3.1-1.9.4-2.5 1-2.9 3.1-.4-2.1-1-2.7-2.9-3.1 1.9-.4 2.5-1 2.9-3.1Z" fill="#fff2bd"/></svg>
+      <span>擦一擦，雪夜就亮了</span>
+    </div>
+    <button id="trail" type="button" aria-label="雪地里的小脚印" tabindex="-1" hidden>
+      <svg viewBox="0 0 54 34" fill="currentColor" aria-hidden="true">
+        <g opacity=".34" transform="translate(8 24) rotate(-11)"><ellipse rx="2.3" ry="3.4"/><ellipse cx="-2.1" cy="-4.2" rx=".9" ry="1.77"/><ellipse cx="1.4" cy="-4.6" rx=".91" ry="1.8"/></g>
+        <g opacity=".32" transform="translate(19 24) rotate(9)"><ellipse rx="2.1" ry="3.1"/><ellipse cx="-1.7" cy="-4.3" rx=".85" ry="1.6"/><ellipse cx="1.4" cy="-4.4" rx=".85" ry="1.66"/></g>
+        <g opacity=".31" transform="translate(28 14) rotate(-2)"><ellipse rx="1.9" ry="2.7"/><ellipse cx="-1.5" cy="-3.7" rx=".75" ry="1.4"/><ellipse cx="1.22" cy="-3.9" rx=".75" ry="1.4"/></g>
+        <g opacity=".25" transform="translate(38 14) rotate(12)"><ellipse rx="1.64" ry="2.4"/><ellipse cx="-1.35" cy="-3.3" rx=".65" ry="1.2"/><ellipse cx="1.16" cy="-3.46" rx=".62" ry="1.2"/></g>
+      </svg>
+    </button>
+    <div id="blessing" aria-hidden="true"><strong>圣诞快乐</strong><small>愿你走到哪里，都有灯为你亮</small></div>
+  </section>
+  <section id="cover" aria-labelledby="title">
+    <div class="cover-glow"></div><div class="grain" aria-hidden="true"></div>
+    <svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+      <path id="foil-star" d="M0-12C1.4-3 3-1.4 12 0 3 1.4 1.4 3 0 12-1.4 3-3 1.4-12 0-3-1.4-1.4-3 0-12Z"/>
+      <g id="corner-ornament" fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M.5 48V12A11.5 11.5 0 0 1 12 .5H48M5 31V13a8 8 0 0 1 8-8h18M10 24c0-7 5-13 13-13m-13 16c3-12 14-7 15-15" stroke-width=".62"/>
+        <path d="M13 18q3-5 8-5-2 5-8 5Zm-4 9q-.6-5 3.8-7-.2 4.6-3.8 7Z" fill="currentColor" fill-opacity=".56" stroke-width=".34"/>
+        <path d="M35 2.8v4.4m-2.2-2.2h4.4M2.8 35h4.4M5 32.8v4.4" stroke-width=".56"/>
+      </g>
+    </defs></svg>
+    <div class="frame" aria-hidden="true">
+      <svg class="corner" viewBox="0 0 48 48"><use href="#corner-ornament"/></svg>
+      <svg class="corner tr" viewBox="0 0 48 48"><use href="#corner-ornament"/></svg>
+      <svg class="corner bl" viewBox="0 0 48 48"><use href="#corner-ornament"/></svg>
+      <svg class="corner br" viewBox="0 0 48 48"><use href="#corner-ornament"/></svg>
+    </div>
+    <div class="publisher"><svg viewBox="-14 -14 28 28" fill="currentColor" aria-hidden="true"><use href="#foil-star"/></svg>雪夜邮局</div>
+    <div class="issue" aria-hidden="true"><span></span> Christmas Eve Edition</div>
+    <div id="gift-scene">
+      <svg class="gift-orbit" viewBox="0 0 550 550" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="orbit-ink" x1="0" x2="1" y2=".5" gradientUnits="objectBoundingBox"><stop stop-color="#eed0a6" stop-opacity=".02"/><stop offset=".56" stop-color="#ffba86" stop-opacity=".7"/><stop offset="1" stop-color="#ffc989" stop-opacity=".08"/></linearGradient>
+          <radialGradient id="orbit-halo"><stop stop-color="#ffc16a" stop-opacity=".24"/><stop offset="1" stop-color="#ffb36c" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="282" cy="283" rx="224" ry="215" fill="url(#orbit-halo)" opacity=".48"/>
+        <path d="M35 407C-25 279 230 68 428 89c106 11 133 89 70 186-62 96-219 187-352 183-48-2-88-16-111-51Z" stroke="url(#orbit-ink)" stroke-width=".94"/>
+        <path d="M77 431c79 32 248-12 368-123 68-63 87-126 65-165" stroke="url(#orbit-ink)" stroke-width="1" stroke-dasharray="1 5"/>
+        <path d="M95 160C110 102 161 55 241 39" stroke="url(#orbit-ink)" opacity=".6"/>
+        <g fill="#ffdfaa">
+          <g class="orbit-glint"><use href="#foil-star" transform="translate(85 183) scale(1.08)"/></g>
+          <g class="orbit-glint"><use href="#foil-star" transform="translate(442 108) scale(.68)"/></g>
+          <g class="orbit-glint"><use href="#foil-star" transform="translate(500 319) scale(1.11)"/></g>
+          <g class="orbit-glint"><use href="#foil-star" transform="translate(103 417) scale(.67)"/></g>
+          <g class="orbit-glint"><use href="#foil-star" transform="translate(351 491) scale(.58)"/></g>
+        </g>
+      </svg>
+      <div id="gift-shadow"></div>
+      <div id="gift-mover" aria-hidden="true">
+        <img id="gift-base" decoding="async" alt="" src="@@BOX@@">
+        <div id="gift-magic"></div>
+        <img id="gift-lid" decoding="async" alt="" src="@@LID@@">
+      </div>
+      <button id="gift-hit" tabindex="-1" aria-hidden="true" type="button"></button>
+    </div>
+    <div class="hero-copy">
+      <p class="kicker">A Christmas Tale</p>
+      <h1 id="title">雪夜点灯</h1>
+      <p class="subtitle">这一夜，把星光送给你。</p>
+      <button id="open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v9h16v-9M3 7h18v4H3zm9 0v12m0-12c-2-5.6-6.5-5.4-5.7-3.2.3 1.2 2.2 2.5 5.7 3.2Zm0 0c2-5.6 6.5-5.4 5.7-3.2C17.4 5 15.5 6.3 12 7Z"/></svg>打开礼物</button>
+    </div>
+    <button id="sound" type="button" aria-label="背景音乐" aria-pressed="true"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l4-3.5v13L7 15H3z"/><path class="note-waves" d="M14.4 8.3a5.2 5.2 0 0 1 0 7.4m2.8-10a8.6 8.6 0 0 1 0 12.6"/><path class="muted-line" d="m15 9 5.5 6m0-6L15 15"/></svg><span>音乐开启</span></button>
+  </section>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="letter" role="dialog" aria-modal="true" aria-labelledby="letter-title" hidden>
+    <article class="letter-paper">
+      <div class="grain" aria-hidden="true"></div>
+      <div class="letter-copy">
+        <div class="stamp">✦ &nbsp; 雪夜邮局 · 密件</div>
+        <h2 id="letter-title">给点亮雪夜的你</h2>
+        <p>谢谢你带来的光。<br>今夜小镇还亮着灯，有一扇窗是为你留的。</p>
+        <p class="sign">雪球 敬上</p>
+        <button id="close-letter" type="button">收好来信</button>
+      </div>
+      <img id="bunny" decoding="async" alt="穿着红围巾、抱着信封的白兔" src="@@RABBIT@@">
+    </article>
+  </div>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+  <pre id="debug" aria-hidden="true" hidden></pre>
+  <noscript><div class="noscript">请在支持 JavaScript 的浏览器里打开，这份礼物才会亮起来。</div></noscript>
+</main>
+<script>
+@@SCRIPT@@
+</script>
+</body>
+</html>
