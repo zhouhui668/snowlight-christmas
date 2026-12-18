@@ -1,28 +1,26 @@
 # 雪夜点灯
 
-一份可用手指擦亮的圣诞贺卡。打开礼盒，星尘带你走进一座冰封的小镇。擦过的地方会露出暖光，涂够 88% 后，整座小镇一起亮起来。
+一份可用手指擦亮的圣诞贺卡。轻触写着「Dear Xiao Feng,」的冰面，霜纹化开，露出有钟楼、尖塔和积雪屋檐的童话小镇。擦过的地方会露出暖光，涂够 88% 后，整座小镇一起亮起来。
 
 - [打开贺卡](https://zhouhui668.github.io/snowlight-christmas/)
 - [听《雪夜圆舞曲》](https://zhouhui668.github.io/snowlight-christmas/lantern-waltz.mp3)，原创 46 秒立体声配乐
 
 ## 打开与分享
 
-通过网页链接打开。微信里也请使用 HTTPS 网页链接。`index.html` 内嵌画面、字体、脚本和音乐，单独保存或上传即可使用。手机竖拿时页面会自动旋转，保留横屏构图。音乐在第一次点击礼盒时开始播放，可在开盒前关闭。桌面可以在擦拭时按 Enter 直接观看，也可按 M 切换音乐。
+通过网页链接打开。微信里也请使用 HTTPS 网页链接。`index.html` 内嵌画面、字体、脚本和音乐，单独保存或上传即可使用。手机竖拿时页面会自动旋转，保留横屏构图。音乐在第一次轻触冰面时开始播放，可在首屏关闭。桌面可以在擦拭时按 Enter 直接观看，也可按 M 切换音乐。
 
 如需排查手机手势，在网址后加 `?debug=1` 可看到覆盖率、触摸事件和页面滚动量。
 
 ## 重建
 
-3D 礼盒、小镇和兔子由 Blender 4.5 渲染。配乐由 Python 合成，标题字来自 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，按 [SIL OFL 1.1](source/Font-OFL.txt) 随贺卡分发。
+童话小镇在 Blender 4.5 中建模并渲染。配乐由 Python 合成。中文标题字来自 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)，按 [SIL OFL 1.1](source/Font-OFL.txt) 随贺卡分发。
 
-将渲染、音频和字体输出放入同一个临时目录。以下命令需 Blender 4.5、NumPy、FFmpeg、`cwebp`、FontTools 和 Brotli。
+以下命令可生成小镇渲染图、配乐和字体，需 Blender 4.5、NumPy、FFmpeg、`cwebp`、FontTools 和 Brotli。
 
 ```sh
 assets=$(mktemp -d)
-for subject in gift village rabbit; do
-  blender --background --factory-startup --python source/render.py -- "$subject" "$assets"
-done
-for subject in box lid village village-frost rabbit; do
+blender --background --factory-startup --python-exit-code 1 --python source/render.py -- village "$assets"
+for subject in village village-frost; do
   cwebp -quiet -q 90 -m 6 -alpha_q 100 "$assets/$subject.png" -o "$assets/$subject.webp"
 done
 python3 source/score.py "$assets/score.wav"
@@ -30,8 +28,8 @@ ffmpeg -i "$assets/score.wav" -af volume=-2dB -codec:a libmp3lame -q:a 6 "$asset
 curl -fsSL 'https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf' -o "$assets/NotoSerifSC.ttf"
 fonttools varLib.instancer "$assets/NotoSerifSC.ttf" wght=800 --output "$assets/NotoSerifSC-800.ttf"
 fonttools subset "$assets/NotoSerifSC-800.ttf" --text='雪夜点灯圣诞快乐点亮好接下请你收给的云信喜欢愿一束星光平安温暖冬日雪球送礼物落小镇里' --flavor=woff2 --output-file="$assets/Title.woff2"
-python3 source/build.py "$assets"
-cp "$assets/score.mp3" lantern-waltz.mp3
 ```
+
+如果已有完整的素材目录，可以用新生成的文件更新对应素材，再运行 `python3 source/build.py /path/to/assets` 重新打包。更新配乐时，也将生成的 `score.mp3` 复制到项目根目录并命名为 `lantern-waltz.mp3`。
 
 `cover.jpg` 是 1200 × 630 的分享封面。可以用 1200 × 630 的浏览器视口截图更新。启动本机预览可用 `python3 -m http.server 8831 --bind 127.0.0.1`。

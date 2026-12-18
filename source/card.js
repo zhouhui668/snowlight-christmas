@@ -5,14 +5,18 @@
   var frost = $('frost'), frostCtx = frost.getContext('2d');
   var fx = $('fx'), fxCtx = fx.getContext('2d');
   var surface = $('surface'), prompt = $('prompt'), status = $('status'), debugView = $('debug');
-  var open = $('open'), soundButton = $('sound'), giftScene = $('gift-scene');
+  var open = $('open'), soundButton = $('sound'), ice = $('cover-ice'), iceCtx = ice.getContext('2d');
+  var clipProperty = window.CSS && ['clip-path','-webkit-clip-path'].find(function (name) {
+    return CSS.supports(name, 'polygon(evenodd,0 0,100% 0,0 100%)');
+  });
   var trail = $('trail'), letter = $('letter'), closeLetter = $('close-letter');
   var aspect = matchMedia('(orientation: portrait)'), motion = matchMedia('(prefers-reduced-motion: reduce)');
   var debug = /(?:[?&])debug=1(?:&|$)/.test(location.search);
   var landscape = /* Artwork layout */ {};
-  var W = 1728, H = 900, TAU = Math.PI * 2;
+  var W = 1728, H = 900, TAU = Math.PI * 2, THAW_MS = 2150;
   var paint = { phase: 'cover', gesture: null, last: null, coverage: 0, covered: 0 };
   var v, frameId = 0, resizeId = 0, started = performance.now(), openingAt = 0, litAt = 0;
+  var thawOrigin;
   var keyReveal = false, noMouseUntil = 0, lastGesture = 'idle', scrollOrigin = 0;
   // Sample a fixed grid in viewport coordinates. The solid core of the brush
   // counts toward 88%, and each cell can only contribute once.
@@ -38,6 +42,7 @@
     report();
   }
   function clamp(n, low, high) { return Math.min(high, Math.max(low, n)); }
+  function smooth(a, b, n) { var t = clamp((n-a)/(b-a),0,1); return t*t*(3-2*t); }
   function scenePoint(p) { return { x: v.left + p[0] * v.artW, y: v.top + p[1] * v.artH }; }
   function localPoint(x, y) {
     var r = v.rect;
@@ -71,8 +76,14 @@
     });
     [frostCtx, fxCtx].forEach(function (ctx) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); });
     var foot = scenePoint(landscape.track);
-    trail.style.left = clamp(foot.x, 32, w - 32) + 'px';
-    trail.style.top = clamp(foot.y, h * .68, h - 30) + 'px';
+    trail.style.left = clamp(foot.x, 56, w - 56) + 'px';
+    trail.style.top = clamp(foot.y, h * .68, h - 38) + 'px';
+    if (paint.phase === 'cover' || paint.phase === 'opening') {
+      var iceDpr = Math.min(dpr, 1.4);
+      ice.width = Math.ceil(w * iceDpr); ice.height = Math.ceil(h * iceDpr);
+      iceCtx.setTransform(iceDpr, 0, 0, iceDpr, 0, 0);
+      drawCoverIce();
+    }
     renderFrost();
     report();
     if (reduced()) drawFrame(performance.now());
@@ -171,6 +182,49 @@
       ctx.globalAlpha = .12+rand()*.28; ctx.beginPath(); ctx.arc(x,y,.28+rand()*1.16,0,TAU); ctx.fill();
     }
     ctx.restore();
+  }
+  function drawCoverIce() {
+    var ctx = iceCtx, w = v.w, h = v.h, seed = 23087;
+    function rand() { seed = (Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; }
+    function needle(x,y,angle,len,depth,weight) {
+      var bend = (rand()-.5)*.36, dx = Math.cos(angle)*len, dy = Math.sin(angle)*len;
+      var bx = -dy*bend, by = dx*bend;
+      ctx.lineWidth = weight; ctx.beginPath(); ctx.moveTo(x,y);
+      ctx.quadraticCurveTo(x+dx*.47+bx,y+dy*.47+by,x+dx,y+dy); ctx.stroke();
+      if (!depth) return;
+      for (var j=0; j<(depth===3?12:7); j++) {
+        var frac = .14 + j*(depth===3?.065:.112) + rand()*.027, side = j%2?1:-1;
+        var sx = x+dx*frac+bx*2*frac*(1-frac), sy = y+dy*frac+by*2*frac*(1-frac);
+        var child = len*(.38-frac*.24)*(1+rand()*.7);
+        needle(sx,sy,angle+side*(.47+rand()*.49),child,depth-1,weight*.66);
+      }
+    }
+    ctx.lineCap = 'round';
+    var plumes = [
+      [.012,.02,.70,.53],[-.026,.29,.06,.44],[.155,-.045,1.15,.39],[.26,-.075,1.32,.31],
+      [.98,-.04,2.22,.52],[1.03,.23,2.93,.40],[.84,-.047,1.92,.26],
+      [-.017,.92,-.46,.56],[.10,1.06,-1.06,.42],[.24,1.04,-1.63,.32],
+      [1.015,.93,3.18,.61],[.91,1.034,-2.20,.43],[.76,1.05,-1.89,.38]
+    ];
+    plumes.forEach(function (p,i) {
+      var x = w*p[0], y = h*p[1], len = h*p[3];
+      var tint = ctx.createLinearGradient(x,y,x+Math.cos(p[2])*len,y+Math.sin(p[2])*len);
+      tint.addColorStop(0, '#d3edff27'); tint.addColorStop(.25, i%3===0?'#b3dfff83':'#a6d5ff6b');
+      tint.addColorStop(.66, '#95d3ff45'); tint.addColorStop(1, '#c5f3ff06');
+      ctx.strokeStyle = tint;
+      needle(x,y,p[2],len,i%3===1?2:3,Math.max(.85,h*.0028));
+    });
+    // Frost granules collect near the frame and thin out into the glass.
+    for (var k=0; k<960; k++) {
+      var x=rand()*w, y=rand()*h, edge=Math.min(x,w-x,y,h-y)/h;
+      if (edge>.37 || (edge>.12 && rand()>.27)) continue;
+      var size=.35+Math.pow(rand(),4)*2.45;
+      ctx.globalAlpha=(1-edge*2)*(.04+rand()*.34);
+      ctx.fillStyle=k%7===0?'#ffe0b2':'#d4f1ff';
+      if (size<1.5) ctx.fillRect(x,y,size,size);
+      else { ctx.beginPath(); ctx.arc(x,y,size*.48,0,TAU); ctx.fill(); }
+    }
+    ctx.globalAlpha=1;
   }
   function erase(x, y, rx, ry) {
     var irx = rx / .72, iry = ry / .72;
@@ -285,21 +339,23 @@
     if (paint.phase !== 'cover') return;
     keyReveal = e.detail === 0;
     openingAt = performance.now();
+    thawOrigin = keyReveal ? {x:.5,y:.48} : localPoint(e.clientX,e.clientY);
     phase('opening');
     startSound();
-    tune([69,74,78,81,86],.087,.056,.28);
+    tune([66,73,78,81],.165,.034,.8);
     open.tabIndex = soundButton.tabIndex = -1;
     setTimeout(function () {
       cover.hidden = true;
+      if (clipProperty) cover.style.removeProperty(clipProperty);
+      ice.width = ice.height = 1;
       village.removeAttribute('aria-hidden');
       surface.removeAttribute('aria-hidden'); surface.tabIndex = 0;
       phase('scratch');
-      status.textContent = '礼物已打开。用指尖擦亮雪夜。';
+      status.textContent = '冰面已经化开。用指尖擦亮雪夜。';
       if (keyReveal) surface.focus();
-    }, reduced() ? 30 : 1400);
+    }, reduced() ? 24 : THAW_MS);
   }
   open.addEventListener('click',startCard);
-  $('gift-hit').addEventListener('click',startCard);
   surface.addEventListener('keydown',function(e){
     if(e.key==='Enter'||e.key===' '){e.preventDefault();reveal(true);}
   });
@@ -328,7 +384,7 @@
     closeLetter.focus();
     village.setAttribute('aria-hidden','true');
     trail.tabIndex = -1;
-    status.textContent = '你发现了雪球的隐藏来信。';
+    status.textContent = '你发现了朱迪的隐藏来信。';
     tune([78,81,86,88,90],.119,.052,.76);
   }
   function hideLetter() {
@@ -377,7 +433,6 @@
   function toggleMusic() {
     musicAllowed = !musicAllowed;
     soundButton.setAttribute('aria-pressed',String(musicAllowed));
-    soundButton.querySelector('span').textContent=musicAllowed?'音乐开启':'音乐关闭';
     if (!musicAllowed) {
       score.pause();audioState='muted';
       if(chimeGain)chimeGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.025);
@@ -414,18 +469,30 @@
   }
   function buildSnow(){
     if(snow.length)return;
-    for(var i=0;i<92;i++)snow.push({x:Math.random(),y:Math.random(),r:Math.random(),a:Math.random(),phase:Math.random()*TAU,speed:.017+Math.random()*.057});
+    for (var i=0; i<288; i++) {
+      var layer = i%13===0 ? 2 : i%3===0 ? 1 : 0;
+      var r = Math.random(), scale = Math.random();
+      snow.push({x:Math.random()*1.18,y:Math.random()*1.14,layer:layer,phase:Math.random()*TAU,
+        size:layer===2 ? 3.8+r*6.2 : layer===1 ? 1.4+r*3.3 : .72+r*1.05,
+        vx:layer===2 ? .26+r*.25 : layer===1 ? .12+r*.14 : .063+r*.079,
+        vy:layer===2 ? .21+r*.14 : layer===1 ? .10+r*.10 : .035+r*.067,
+        alpha:.28+scale*.72});
+    }
   }
-  function falling(ctx,t,isCover){
-    var count=isCover?49:76;
-    for(var i=0;i<count;i++){
-      var p=snow[i];if(!p)break;
-      var y=((p.y+t*p.speed)%1.12-.06)*v.h;
-      var x=((p.x+t*p.speed*.22+.03*Math.sin(t*.65+p.phase)+4)%1.10-.05)*v.w;
-      var size=(.75+Math.pow(p.r,4)*(isCover?9:8))*Math.max(.80,v.h/590);
-      ctx.globalAlpha=(isCover?.56:.47)*(.23+p.a*.77);
-      if(size<1.26){ctx.fillStyle=isCover?'#ffe2ad':'#ecf1ff';ctx.fillRect(x,y,size,size);}
-      else ctx.drawImage(flake,x-size/2,y-size/2,size,size);
+  function falling(ctx,t,uncovered){
+    var count = clamp(Math.round(v.w*v.h/1860),132,snow.length);
+    var gust = .11*Math.sin(t*.57)+.025*Math.sin(t*1.4), scale = clamp(v.h/440,.82,1.4);
+    var onGlass = count*.58, visible = onGlass+(count-onGlass)*uncovered;
+    ctx.fillStyle = '#e5f2ff';
+    for (var i=0; i<visible; i++) {
+      var p=snow[i], sway=Math.sin(p.phase+t*(.7+.14*p.layer));
+      var wind=(t*p.vx+gust*(.44+p.layer*.28)+sway*.020*(1+p.layer))*v.h/v.w;
+      var x=(((p.x+wind+1.18)%1.18)-.09)*v.w;
+      var y=(((p.y+t*p.vy+.014*sway+1.14)%1.14)-.07)*v.h;
+      var size=p.size*scale, fade=clamp((visible-i)/9,0,1);
+      ctx.globalAlpha=(p.layer===2?.82:p.layer===1?.75:.68)*p.alpha*fade;
+      if(p.layer===0) ctx.fillRect(x,y,size,size);
+      else ctx.drawImage(flake,x-size*.63,y-size*.5,size*1.26,size);
     }
     ctx.globalAlpha=1;
   }
@@ -440,10 +507,6 @@
         a:a,shape:Math.random()>.54});
     }
   }
-  function giftMouth(){
-    var r=giftScene.getBoundingClientRect(), p=localPoint(r.left+r.width/2,r.top+r.height/2);
-    return {x:p.x*v.w,y:p.y*v.h-giftScene.clientHeight*.036};
-  }
   function comet(ctx,a,b,amount,style,bend){
     if(amount<=0||amount>=1.14)return;
     var q=clamp(amount,0,1), fade=amount>.92?1-clamp((amount-.92)/.22,0,1):1;
@@ -456,30 +519,54 @@
     var head=point(q);halo(ctx,head.x,head.y,29,style==='blue'?'#b7e7ff':'#ffd077',.39*fade);
     glint(ctx,head.x,head.y,10.6,'#fff5c7',.97*fade,.8);
   }
-  var openBurst = false;
   function drawOpening(ctx,now){
-    var t=(now-openingAt)/1000;
-    var mouth=giftMouth(), star=scenePoint(landscape.star);
-    var bloom=Math.max(0,Math.sin(clamp((t-.17)/1.21,0,1)*Math.PI));
-    if(t>.33 && !openBurst){openBurst=true;launch(mouth.x,mouth.y,72,'opening',v.h*.69);}
-    if(bloom>0){
-      halo(ctx,mouth.x,mouth.y,v.h*(.21+bloom*.43),'#ffa76f',bloom*.36);
-      glint(ctx,mouth.x,mouth.y,v.h*.073,'#fff2b7',bloom*.87,t*1.4);
+    var t=clamp((now-openingAt)/THAW_MS,0,1), w=v.w, h=v.h;
+    var stretch=smooth(.31,.93,t), ox=thawOrigin.x*w, oy=thawOrigin.y*h;
+    var x=ox+(w*.51-ox)*stretch*.48, y=oy+(h*.49-oy)*stretch*.34;
+    var far=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
+    var size=h*(.008+.27*smooth(.035,.38,t)+.17*smooth(.25,.59,t))+far*1.14*smooth(.43,.99,t);
+    var hot=smooth(0,.12,t)*(1-smooth(.19,.61,t));
+    halo(ctx,ox,oy,h*(.09+t*.7),'#ffc18b',hot*.36);
+    halo(ctx,ox,oy,h*(.021+t*.26),'#fff3d4',hot*.54);
+    if (!clipProperty) return;
+
+    // The same contour reveals the scene and lights the receding ice on its edge.
+    var path=[], points=[], steps=103;
+    ctx.beginPath();
+    for (var i=0;i<steps;i++) {
+      var a=i/steps*TAU;
+      var fault=.102*Math.cos(3*a+.45)+.052*Math.sin(7*a-1.12)+.038*Math.sin(13*a+.45*t);
+      fault+=.019*Math.sin(34*a-.68*t)+.009*Math.sin(57*a+.48*t);
+      var r=size*(1+fault), px=x+Math.cos(a)*r*(.84+.39*stretch), py=y+Math.sin(a)*r*(1.17-.16*stretch);
+      points.push([px,py,a]);
+      path.push((100*px/w).toFixed(3)+'% '+(100*py/h).toFixed(3)+'%');
+      if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);
     }
-    if(t>.38){
-      for(var j=0;j<3;j++){
-        var f=clamp((t-.38-j*.11)/.80,0,1),opacity=Math.sin(f*Math.PI)*(1-f)*.48;
-        if(opacity<=0)continue;
-        ctx.save();ctx.globalAlpha=opacity;ctx.strokeStyle=j===1?'#ffe7ae':'#ffd49a';ctx.lineWidth=1.21-j*.22;
-        ctx.beginPath();ctx.ellipse(mouth.x,mouth.y,v.h*(.06+f*.84),v.h*(.034+f*.40),-.25+f*.18,0,TAU);ctx.stroke();ctx.restore();
-      }
-      comet(ctx,mouth,star,(t-.39)/.87,'gold');
+    ctx.closePath();
+    cover.style.setProperty(clipProperty, 'polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+path.join(',')+','+path[0]+',0 0)');
+    var edge=smooth(.018,.21,t)*(1-smooth(.67,.98,t));
+    ctx.lineJoin='round';
+    ctx.globalAlpha=edge*.08; ctx.strokeStyle='#b2d6fd'; ctx.lineWidth=h*.038; ctx.stroke();
+    ctx.globalAlpha=edge*.19; ctx.strokeStyle='#76bde8'; ctx.lineWidth=h*.016; ctx.stroke();
+    ctx.globalAlpha=edge*.33; ctx.strokeStyle='#a4dcf9'; ctx.lineWidth=h*.0048; ctx.stroke();
+    ctx.globalAlpha=edge*.55; ctx.strokeStyle='#e4f7ff'; ctx.lineWidth=.78; ctx.stroke();
+
+    // Feathery cracks just ahead of the rim disperse into frost as it thaws.
+    var fracture=edge*(1-smooth(.57,.88,t));
+    if(fracture>0)for(var j=0;j<17;j++){
+      var p=points[(j*23+5)%steps], px=p[0], py=p[1], a=p[2];
+      var hand=a+.16*Math.sin(j*3.1), side=j%2?-1:1;
+      var span=h*(.048+.11*(.5+.5*Math.sin(j*17.8)))*smooth(.07,.32,t);
+      var ax=Math.cos(hand), ay=Math.sin(hand), midX=px+ax*span*.62-ay*span*.11*side, midY=py+ay*span*.62+ax*span*.11*side;
+      var shine=.30+.54*Math.pow(.5+.5*Math.sin(t*9+j*2.8),2);
+      ctx.globalAlpha=fracture*shine*.7; ctx.strokeStyle='#ccefff'; ctx.lineWidth=.65;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(midX,midY); ctx.lineTo(px+ax*span,py+ay*span); ctx.stroke();
+      ctx.globalAlpha=fracture*shine*.43;
+      ctx.beginPath(); ctx.moveTo(midX,midY); ctx.lineTo(midX+span*Math.cos(hand+side*.70)*.55,midY+span*Math.sin(hand+side*.70)*.55); ctx.stroke();
+      glint(ctx,px,py,.8+shine*2.1,j%5?'#dcf6ff':'#fff0cf',fracture*shine,hand);
     }
-    if(t>.66 && t<1.34){
-      var s=Math.sin((t-.66)/.68*Math.PI);
-      halo(ctx,star.x,star.y,v.h*.91,'#ffe4b6',s*.21);
-      glint(ctx,star.x,star.y,v.h*(s*.14+.012),'#ffefd0',s*.59,-t*.5);
-    }
+    ctx.globalAlpha=1;
+    ctx.lineJoin='miter';
   }
   var bulbOrder=landscape.bulbs.filter(function(_,i){return i%2===0;});
   var waveWindows=landscape.windows.slice().sort(function(a,b){return Math.abs(a[0]-.51)-Math.abs(b[0]-.51);});
@@ -543,18 +630,9 @@
     var ctx=fxCtx,t=(now-started)/1000;
     ctx.clearRect(0,0,v.w,v.h);
     if(reduced())return;
-    if (paint.phase === 'cover') {
-      var origin=giftMouth();
-      for(var j=0;j<3;j++){
-        var a=t*.49+j*2.54,pulse=(.5+.5*Math.sin(a*1.8))**2;
-        var x=origin.x+v.h*.378*Math.cos(a),y=origin.y+v.h*.18*Math.sin(a)-v.h*.105*Math.cos(a);
-        halo(ctx,x,y,v.h*.020,'#ffba7b',pulse*.32);
-        glint(ctx,x,y,v.h*.0072,'#ffdfa3',.33+pulse*.62,-.24);
-      }
-    }
     if (paint.phase === 'opening') drawOpening(ctx,now);
     if (paint.phase === 'revealing' || paint.phase === 'lit') brightTown(ctx,t,now);
-    falling(ctx,t,paint.phase==='cover'||paint.phase==='opening');
+    falling(ctx,t,paint.phase === 'cover' ? 0 : paint.phase === 'opening' ? smooth(.14,.85,(now-openingAt)/THAW_MS) : 1);
     for(var i=sparks.length-1;i>=0;i--){
       var p=sparks[i],time=(now-p.born)/1000,q=time/p.life;
       if(q>=1){sparks.splice(i,1);continue;}
@@ -568,7 +646,7 @@
   function loop(now){
     frameId=0;
     if(document.hidden||reduced())return;
-    if(now-lastFrame>21){drawFrame(now);lastFrame=now;}
+    if(now-lastFrame>(paint.phase === 'opening' ? 13 : 21)){drawFrame(now);lastFrame=now;}
     frameId=requestAnimationFrame(loop);
   }
   function refreshMotion(){
