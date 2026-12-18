@@ -30,11 +30,7 @@
   var brush = makeBrush(), flake = makeFlake();
   var snow = [], sparks = [], stars = [];
   var palette = ['#ffdc87', '#fff4bc', '#ffa1a6', '#b7f0ef', '#fff8e7'];
-  var musicAllowed = true, audioCtx, chimeGain, played = false, audioState = 'waiting';
-  var score = new Audio();
-  score.loop = true;
-  score.preload = 'none';
-  score.src = '@@MUSIC@@';
+  var musicAllowed = true, score, audioCtx, chimeGain, audioState = 'waiting';
 
   function phase(name) {
     paint.phase = name;
@@ -402,10 +398,24 @@
 
   function startSound() {
     if (!musicAllowed || document.hidden) return;
-    if (!played || score.paused) {
-      played = true;
+    if (!score) {
+      score = new Audio();
+      score.loop = true;
+      score.preload = 'none';
+      score.src = 'lantern-waltz.mp3';
+    }
+    if (score.paused && !score.error) {
+      audioState = 'loading';
+      // Call play inside the tap handler for WebKit. The media loads independently.
       var request = score.play();
-      if (request) request.then(function(){audioState='playing';report();}).catch(function(){audioState='awaiting tap';report();});
+      if (request) request.then(function () {
+        if (musicAllowed && !document.hidden && !score.paused) { audioState='playing';report(); }
+      }, function (error) {
+        if (musicAllowed && !document.hidden && error.name !== 'AbortError') {
+          audioState=score.error ? 'unavailable' : 'awaiting tap';report();
+        }
+      });
+      report();
     }
     var Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
@@ -434,7 +444,8 @@
     musicAllowed = !musicAllowed;
     soundButton.setAttribute('aria-pressed',String(musicAllowed));
     if (!musicAllowed) {
-      score.pause();audioState='muted';
+      if (score) score.pause();
+      audioState='muted';
       if(chimeGain)chimeGain.gain.setTargetAtTime(.0001,audioCtx.currentTime,.025);
     } else if (paint.phase !== 'cover') {
       if(chimeGain)chimeGain.gain.setTargetAtTime(.38,audioCtx.currentTime,.025);
@@ -656,8 +667,8 @@
   }
   function resetGesture() { paint.gesture=paint.last=null; }
   document.addEventListener('visibilitychange',function(){
-    if(document.hidden){score.pause();if(audioCtx)audioCtx.suspend().catch(function(){});resetGesture();}
-    else if(paint.phase!=='cover'&&played){startSound();}
+    if(document.hidden){if(score)score.pause();if(audioCtx)audioCtx.suspend().catch(function(){});resetGesture();}
+    else if(paint.phase!=='cover'&&score){startSound();}
     refreshMotion();
   });
   window.addEventListener('blur',resetGesture);

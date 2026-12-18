@@ -1,7 +1,8 @@
-"""Package the Christmas card as one offline-capable HTML file.
+"""Package the Christmas card artwork and scripts in one HTML file.
 
 python3 source/build.py /path/to/encoded-assets
-The input directory contains the WebP renders, title font, MP3 and layout JSON.
+The input directory contains the WebP renders, title font and layout JSON.
+The optional soundtrack is served separately as lantern-waltz.mp3.
 See the README for the render and encode commands.
 """
 
@@ -21,7 +22,6 @@ def data_url(filename, mime):
 layout = json.loads((assets / 'village-layout.json').read_text())
 script = (source / 'card.js').read_text().replace('/* Artwork layout */ {}', json.dumps(layout, separators=(',', ':')))
 script = script.replace('@@FROST@@', data_url('village-frost.webp', 'image/webp'))
-script = script.replace('@@MUSIC@@', data_url('score.mp3', 'audio/mpeg'))
 html = (source / 'card.html').read_text()
 for slot, filename, mime in (
     ('TITLE', 'Title.woff2', 'font/woff2'),
