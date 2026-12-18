@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var stage = $('stage'), cover = $('cover'), world = $('world'), village = $('village');
+  var root = document.documentElement, stage = $('stage'), cover = $('cover'), world = $('world'), village = $('village');
   var frost = $('frost'), frostCtx = frost.getContext('2d');
   var fx = $('fx'), fxCtx = fx.getContext('2d');
   var surface = $('surface'), prompt = $('prompt'), status = $('status'), debugView = $('debug');
@@ -10,7 +10,7 @@
     return CSS.supports(name, 'polygon(evenodd,0 0,100% 0,0 100%)');
   });
   var trail = $('trail'), letter = $('letter'), closeLetter = $('close-letter');
-  var aspect = matchMedia('(orientation: portrait)'), motion = matchMedia('(prefers-reduced-motion: reduce)');
+  var viewport = window.visualViewport, motion = matchMedia('(prefers-reduced-motion: reduce)');
   var debug = /(?:[?&])debug=1(?:&|$)/.test(location.search);
   var landscape = /* Artwork layout */ {};
   var W = 1728, H = 900, TAU = Math.PI * 2, THAW_MS = 2150;
@@ -56,12 +56,26 @@
       '\n' + (v ? v.w + '×' + v.h + (v.portrait ? ' ↷' : '') : '…') + ' · audio ' + audioState;
   }
   function resize() {
+    // The host can resize or move the visible area without resizing the layout viewport.
+    // Leave the stage in place while the browser handles pinch zoom.
+    if (v && viewport && viewport.scale > 1.01) return;
+    var visible = viewport && viewport.width > 0 && viewport.height > 0 && Math.abs(viewport.scale - 1) < .01;
+    var width = visible ? viewport.width : window.innerWidth;
+    var height = visible ? viewport.height : window.innerHeight;
+    if (!(width && height)) return;
+    var x = visible ? viewport.offsetLeft : 0, y = visible ? viewport.offsetTop : 0;
+    var portrait = height > width, w = Math.max(width, height), h = Math.min(width, height);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.7, 1950 / w);
+    if (v && v.w === w && v.h === h && v.portrait === portrait && v.density === dpr && v.x === x && v.y === y) return;
     if (paint.gesture) { paint.gesture = paint.last = null; noMouseUntil = Date.now() + 400; }
-    var w = stage.clientWidth, h = stage.clientHeight;
-    if (!(w && h)) return;
+    // Size the root as well so WebKit cannot clip taps to the previous orientation.
+    root.style.setProperty('--view-width', width + 'px');
+    root.style.setProperty('--view-height', height + 'px');
+    root.style.setProperty('--view-x', x + 'px');
+    root.style.setProperty('--view-y', y + 'px');
+    stage.dataset.orientation = portrait ? 'portrait' : 'landscape';
     var scale = Math.max(w / W, h / H);
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.7, 1950 / Math.max(w, h));
-    v = { w:w, h:h, portrait:aspect.matches, rect:stage.getBoundingClientRect(), artW:W*scale, artH:H*scale,
+    v = { w:w, h:h, x:x, y:y, portrait:portrait, rect:stage.getBoundingClientRect(), artW:W*scale, artH:H*scale,
       left:(w-W*scale)/2, top:(h-H*scale)/2, density:dpr };
     world.style.width = v.artW + 'px';
     world.style.height = v.artH + 'px';
@@ -73,7 +87,8 @@
     [frostCtx, fxCtx].forEach(function (ctx) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); });
     var foot = scenePoint(landscape.track);
     trail.style.left = clamp(foot.x, 56, w - 56) + 'px';
-    trail.style.top = clamp(foot.y, h * .68, h - 38) + 'px';
+    // Keep the prints on visible snow when a wide viewport crops the foreground.
+    trail.style.top = clamp(foot.y, h * .68, h - Math.max(38, h * .16)) + 'px';
     if (paint.phase === 'cover' || paint.phase === 'opening') {
       var iceDpr = Math.min(dpr, 1.4);
       ice.width = Math.ceil(w * iceDpr); ice.height = Math.ceil(h * iceDpr);
@@ -673,8 +688,12 @@
   });
   window.addEventListener('blur',resetGesture);
   window.addEventListener('resize',queueResize,{passive:true});
-  if(window.visualViewport)visualViewport.addEventListener('resize',queueResize,{passive:true});
-  if(aspect.addEventListener)aspect.addEventListener('change',queueResize);
+  window.addEventListener('orientationchange',queueResize,{passive:true});
+  window.addEventListener('pageshow',queueResize,{passive:true});
+  if(viewport){
+    viewport.addEventListener('resize',queueResize,{passive:true});
+    viewport.addEventListener('scroll',queueResize,{passive:true});
+  }
   if(motion.addEventListener)motion.addEventListener('change',refreshMotion);
   if(debug)window.addEventListener('scroll',report,{passive:true});
   buildStars();buildSnow();resize();refreshMotion();report();

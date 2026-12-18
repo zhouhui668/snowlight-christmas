@@ -934,7 +934,7 @@ def village():
         for side in (-1,1):
             ellipsoid('Ribbon knot',(x+side*s*.1,y,z+s),(.14*s,.14*s,.086*s),gold,(0,side*.31,a))
     # Place the footprints on the snowy lane beside the spruce.
-    trail_x,trail_y=tx+2.10,ty-2.45
+    trail_x,trail_y=tx+2.75,ty-.50
     trail_world=(trail_x,trail_y,terrain_height(trail_x,trail_y)+.06)
     layout={'star':project(c,topper),'treeFoot':project(c,(tx,ty-.55,tz+.65)),
             'bulbs':glints,'smoke':[project(c,p) for p in smokes],
